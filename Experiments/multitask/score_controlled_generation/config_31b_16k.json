@@ -1,0 +1,38 @@
+{
+  "minimum_context_tokens": 16384,
+  "timeout_seconds": 600,
+  "max_retries": 3,
+  "delay_seconds": 0.2,
+  "models": {
+    "gemma26b": {
+      "alias": "Gemma-4-26B",
+      "api_url_env": "SC_GEMMA26B_API_URL",
+      "parameters": {
+        "temperature": 0.7,
+        "max_tokens": 8192,
+        "seed": 42
+      },
+      "provenance": {
+        "weights_path": "~/.cache/huggingface/hub/models--google--gemma-4-26B-A4B-it-qat-q4_0-gguf/snapshots/d1c082be9cf3c8a514acf63b8761f4b41935842e/gemma-4-26B_q4_0-it.gguf",
+        "weights_sha256": "",
+        "quantization": "Q4_0",
+        "server_build": ""
+      }
+    },
+    "gemma31b": {
+      "alias": "Gemma-4-31B",
+      "api_url_env": "SC_GEMMA31B_API_URL",
+      "parameters": {
+        "temperature": 0.7,
+        "max_tokens": 8192,
+        "seed": 42
+      },
+      "provenance": {
+        "weights_path": "",
+        "weights_sha256": "",
+        "quantization": "",
+        "server_build": ""
+      }
+    }
+  }
+}

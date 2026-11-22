@@ -1,0 +1,21 @@
+{
+  "model_key": "gemma31b",
+  "model": {
+    "alias": "Gemma-4-31B",
+    "api_url_env": "SC_GEMMA31B_API_URL",
+    "parameters": {
+      "temperature": 0.7,
+      "max_tokens": 8192,
+      "seed": 42
+    },
+    "provenance": {
+      "weights_path": "",
+      "weights_sha256": "",
+      "quantization": "",
+      "server_build": ""
+    }
+  },
+  "inputs_hash": "adbe00dc31043ee2cfb54e733027ade1b5b45f8b4664c2d9d49b0a64a39d9085",
+  "run_fingerprint": "905a259fa63fa5326249c8855c78f3cb051c249f6b710e49ba55b9eb343b48ee",
+  "target_score_is_ground_truth": false
+}

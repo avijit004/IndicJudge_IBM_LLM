@@ -1,0 +1,21 @@
+{
+  "model_key": "gemma26b",
+  "model": {
+    "alias": "Gemma-4-26B",
+    "api_url_env": "SC_GEMMA26B_API_URL",
+    "parameters": {
+      "temperature": 0.7,
+      "max_tokens": 8192,
+      "seed": 42
+    },
+    "provenance": {
+      "weights_path": "~/.cache/huggingface/hub/models--google--gemma-4-26B-A4B-it-qat-q4_0-gguf/snapshots/d1c082be9cf3c8a514acf63b8761f4b41935842e/gemma-4-26B_q4_0-it.gguf",
+      "weights_sha256": "",
+      "quantization": "Q4_0",
+      "server_build": ""
+    }
+  },
+  "inputs_hash": "adbe00dc31043ee2cfb54e733027ade1b5b45f8b4664c2d9d49b0a64a39d9085",
+  "run_fingerprint": "13526278e2b4e05a8d4aa49cfe5710e142b38761494c1cf0cacc7e7906d33cad",
+  "target_score_is_ground_truth": false
+}
