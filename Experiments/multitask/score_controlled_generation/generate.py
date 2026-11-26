@@ -27,10 +27,10 @@ FIELDS = [
 ]
 
 
-def load_config(path):
+def load_config(path, expected_models=MODELS):
     config = json.loads(Path(path).read_text(encoding='utf-8'))
-    if set(config['models']) != set(MODELS):
-        raise ValueError('Config must define gemma26b and gemma31b')
+    if set(config['models']) != set(expected_models):
+        raise ValueError(f'Config must define {expected_models}')
     for key in ('minimum_context_tokens', 'timeout_seconds', 'max_retries'):
         if type(config[key]) is not int or config[key] < 1:
             raise ValueError(f'{key} must be a positive integer')
@@ -109,6 +109,10 @@ def validated_rows(path, inputs, model_key, model):
 def generate(args, client_factory=Client):
     inputs = load_inputs(args.inputs)
     config = load_config(args.config)
+    return generate_selected(args, inputs, config, client_factory)
+
+
+def generate_selected(args, inputs, config, client_factory=Client):
     key = args.model
     model = copy.deepcopy(config['models'][key])
     if args.api_model:

@@ -3,3 +3,5 @@
 /Experiments/multitask/score_controlled_generation/outputs/gemma26b_responses.csv filter=lfs diff=lfs merge=lfs -text
 /Experiments/multitask/score_controlled_generation/outputs/gemma31b_checkpoint.sqlite3 filter=lfs diff=lfs merge=lfs -text
 /Experiments/multitask/score_controlled_generation/outputs/gemma31b_responses.csv filter=lfs diff=lfs merge=lfs -text
+Experiments/multitask/score_controlled_generation/sarvam30b_p0_p4/results_capped/sarvam30b_checkpoint.sqlite3 filter=lfs diff=lfs merge=lfs -text
+Experiments/multitask/score_controlled_generation/sarvam30b_p0_p4/results_capped/sarvam30b_responses.csv filter=lfs diff=lfs merge=lfs -text

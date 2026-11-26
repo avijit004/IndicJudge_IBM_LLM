@@ -1,0 +1,13 @@
+{
+  "minimum_context_tokens": 32768,
+  "timeout_seconds": 600,
+  "max_retries": 3,
+  "delay_seconds": 0.2,
+  "models": {
+    "sarvam30b": {
+      "alias": "Sarvam-30B",
+      "api_url_env": "SC_SARVAM30B_API_URL",
+      "parameters": {"temperature": 0.7, "max_tokens": 8192, "seed": 42}
+    }
+  }
+}
