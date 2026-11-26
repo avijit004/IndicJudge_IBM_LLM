@@ -1,14 +1,6 @@
-# Ministral 3 8B Reasoning — five-question evaluation
+# Ministral 3 8B Reasoning — mathematical evaluation
 
-One entrypoint per language evaluates **five question IDs × P1–P5 × both Gemma models**:
-
-- 25 judgments per candidate model per language.
-- 50 judgments per language.
-- **500 judgments across 10 languages**, not the full 5,000-response dataset.
-
-The default question IDs are **1, 2, 3, 4, 5** in each language. This is a fixed first-five subset, not a random or statistically representative sample. Selection happens before checkpoint filtering, so rerunning never selects new questions to replace saved ones. Each selected question must have every P1–P5 response from every requested source model; missing or duplicate rows stop the run before inference.
-
-The default includes Gemma-4-26B and Gemma-4-31B, as requested. `--source-model 26b` or `--source-model 31b` can restrict a run to 250 judgments across ten languages. `--question-ids` accepts exactly five distinct IDs. The same numeric IDs across datasets do not necessarily identify the same underlying mathematical problem.
+Each language entry point evaluates question IDs 1–50 under P1–P5 for both Gemma candidates. The saved exports contain **500 judgments per language and 5,000 across ten languages**. Use `--question-ids 1 2 3 4 5` to reproduce the five-question scope (500 judgments across ten languages) or `--source-model 26b` to select one candidate. IDs refer to questions within each language.
 
 ## Preserved evaluation
 
@@ -40,27 +32,27 @@ There is no default port, to avoid accidentally connecting to Qwen or another se
 From the local project root:
 
 ```bash
-cd /Users/avijit/Desktop/IndicJudge_IBM
+MATH=Experiments/mathematics/ministral_8b_judge
 
 # Offline input/reference check: no server connection and no result writes.
-/opt/anaconda3/bin/python3 -B Experiments/mathematics/ministral_8b_judge/run_all.py --check-data
+python3 -B Experiments/mathematics/ministral_8b_judge/run_all.py --check-data
 
-# After setting MINISTRAL_API_URL: test one language first (50 judgments).
-caffeinate -i /opt/anaconda3/bin/python3 -u \
-  ministral_8b_judge/ministral_8b_judge_tamil.py
+# After setting MINISTRAL_API_URL: test one language first (500 judgments).
+caffeinate -i python3 -u \
+  "$MATH"/ministral_8b_judge_tamil.py
 
-# Run the selected five questions in all ten languages (500 total).
+# Run the selected five questions in all ten languages (5,000 total).
 # Completed rows from the single-language run are skipped.
-caffeinate -i /opt/anaconda3/bin/python3 -u \
-  ministral_8b_judge/run_all.py
+caffeinate -i python3 -u \
+  "$MATH"/run_all.py
 ```
 
 Other selections, if desired:
 
 ```bash
-/opt/anaconda3/bin/python3 -u Experiments/mathematics/ministral_8b_judge/run_all.py --languages tamil telugu
-/opt/anaconda3/bin/python3 -u Experiments/mathematics/ministral_8b_judge/run_all.py --source-model 31b
-/opt/anaconda3/bin/python3 -u Experiments/mathematics/ministral_8b_judge/run_all.py --question-ids 6 7 8 9 10 --check-data
+python3 -u Experiments/mathematics/ministral_8b_judge/run_all.py --languages tamil telugu
+python3 -u Experiments/mathematics/ministral_8b_judge/run_all.py --source-model 31b
+python3 -u Experiments/mathematics/ministral_8b_judge/run_all.py --question-ids 6 7 8 9 10 --check-data
 ```
 
 Changing IDs and running inference adds those judgments to the same language CSV; it does not remove previously saved rows. Keep one selection for the experiment unless intentionally expanding it.
@@ -82,12 +74,12 @@ Valid saved rows are skipped on rerun. Invalid JSON, truncated generations (`fin
 - A short task-specific system prompt requests Ministral's native thinking delimiters and final JSON. It adapts the [published format](https://huggingface.co/mistralai/Ministral-3-8B-Reasoning-2512/blob/main/SYSTEM_PROMPT.txt); it does not use the full general-chat system prompt or its Markdown-answer instruction.
 - No Qwen-specific `enable_thinking` flag is sent.
 
-These bounded settings need a live check after the model is loaded. Offline mocks establish code correctness, not model accuracy or server compatibility. No live judging was started when creating this folder. Human comparisons are still needed to assess judgments in each language.
+These bounded settings need a live check after the model is loaded. Offline mocks establish code correctness, not model accuracy or server compatibility. Human comparisons are still needed to assess judgments in each language.
 
 ## Tests
 
 ```bash
-/opt/anaconda3/bin/python3 -B -m unittest discover \
+python3 -B -m unittest discover \
   -s ministral_8b_judge -p 'test_*.py' -v
 ```
 

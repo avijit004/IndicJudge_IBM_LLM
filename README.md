@@ -1,11 +1,14 @@
 # IndicJudge
 
-IndicJudge studies how consistently language models evaluate answers across **10 Indic languages**. Developed in collaboration with **IBM Research India**, the project covers question answering, causal reasoning, summarization, and translation. It includes two experiments that share the same 2,000 task inputs:
+IndicJudge is a research project in collaboration with **IBM Research India** on how language models judge answers in Indic languages. The work began with a mathematical question: can a judge distinguish a sound method with an arithmetic slip from a flawed method that happens to give the right answer? The project extended that comparison to question answering, causal reasoning, summarization, and translation.
 
-- **Reference-free evaluation.** Three judges independently scored 4,000 Gemma responses, producing **12,000 judgments**. Each judge received the task evidence and candidate response and returned a score from 0 to 5 with a justification. [Explore the benchmark results](Experiments/multitask/judges/analysis_4000/)
-- **Score-controlled generation.** Gemma and Sarvam generated **33,909 saved responses** to prompts requesting different levels of quality. A label such as `P3` records the quality requested from the generator. The quality actually achieved requires an independent judgment. [Open the generation workflow](Experiments/multitask/score_controlled_generation/)
+| Experiment | What was saved | Where to start |
+|---|---|---|
+| Mathematical reasoning | 5,000 Gemma solutions and 30,000 judgments across two rubrics | [Math experiments and results](#mathematical-reasoning) |
+| Multitask evaluation | 4,000 matched Gemma responses and 12,000 reference-free judgments | [Multitask benchmark results](#multitask-benchmark-results) |
+| Score-controlled multitask generation | 33,909 Gemma and Sarvam responses generated under task-specific quality instructions | [Response exports](#score-controlled-multitask-responses) |
 
-The benchmark covers Bengali, Gujarati, Hindi, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil, and Telugu. Each language contributes 50 inputs per task, or 200 across the four tasks.
+All three experiments cover Bengali, Gujarati, Hindi, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil, and Telugu. The broader dataset collection targets 22 languages. Pilot runs, reused responses, and alternative scoring passes are identified below so their counts can be interpreted separately.
 
 ## Architecture
 
@@ -13,7 +16,17 @@ The Python client runs on the workstation and sends inference requests to a GPU-
 
 ```mermaid
 flowchart TD
-    D["Dataset collection and per-language CSVs"] --> C["Gemma candidates on 2,000 matched inputs"]
+    M["GSM8K-Indic and MGSM questions"] --> MC["Two Gemmas × five math prompts"]
+    MC --> MJ["5,000 solutions"]
+    MJ --> MR1["Gold-assisted scoring: three judges"]
+    MJ --> MR2["Method and logical flow: three judges"]
+    MR1 --> MA["15,000 initial judgments"]
+    MR2 --> MB["15,000 reasoning judgments"]
+    M -.-> PT["PT1–PT4 perturbation workflow"]
+
+    D["22-language collection and per-language CSVs"] --> Pilot["Four-task pilot in 10 languages"]
+    Pilot --> Scale["Scale to 50 inputs per language and task"]
+    Scale --> C["Replace two input pairs and merge both Gemma exports"]
     C --> F["Frozen benchmark snapshot with 4,000 responses"]
     F --> J["Reference-free judging: Sarvam, Qwen, Ministral"]
     J --> V["12,000 saved judgments"]
@@ -31,7 +44,54 @@ flowchart TD
 
 For **current counts** in your checkout, use the offline checks below. The dashboard reads the saved benchmark analysis and lets you filter by language and task.
 
-## Where to find the responses
+## Mathematical reasoning
+
+### Questions, prompts, and candidate generation
+
+The ten language folders each contain a frozen `questions.json` with 50 grade-school word problems. Bengali and Telugu use MGSM. The other eight folders contain Indic GSM-style problems with translated questions and worked answer fields. Each Gemma model generated five solutions per question in the requested language: **50 questions × 10 languages × 5 prompts × 2 models = 5,000 responses**. The language scripts save the prompt, reasoning, and visible answer. The blank-response repair scripts retry missing text. In the saved CSVs, 353 responses carry a `[SALVAGED FROM REASONING]` prefix identifying text recovered from the reasoning field. [Hindi generation example](Experiments/mathematics/gsm_hindi_experiment/) · [Bengali MGSM example](Experiments/mathematics/mgsm_bengali_experiment/) · [Telugu MGSM example](Experiments/mathematics/mgsm_telegu_experiment/)
+
+| Math prompt | Requested solution |
+|---|---|
+| P1 | Correct method, calculations, and final answer |
+| P2 | Subtle error in the method, with a correct final answer |
+| P3 | Correct method, with an arithmetic slip that gives a wrong final answer |
+| P4 | Invalid method and wrong final answer |
+| P5 | Correct final answer with too little explanation to justify it |
+
+These IDs describe experimental conditions. In particular, **math P5 requests a weak explanation**. The later multitask generator gives P5 a different meaning: a fully correct response under the relevant task rubric.
+
+### From pilot judging to two full scoring passes
+
+Early Bengali and Telugu experiments saved Gemma, Qwen, and Sarvam judge outputs. The full study then applied two rubrics to the same candidate set. Each cell below links to a judge folder containing language-specific scripts and result CSVs. [Early judge experiments](Experiments/mathematics/judge_experiment/)
+
+| Scoring pass | What the judge assessed | Sarvam-30B | Qwen3-14B | Ministral-3-8B |
+|---|---|---:|---:|---:|
+| Initial, gold-assisted | Numerical answer correctness, reasoning quality (0–5), adherence to the generation instruction, and justification | [5,000](Experiments/mathematics/sarvam_30b_judge/) | [5,000](Experiments/mathematics/qwen3_14b_judge/) | [5,000](Experiments/mathematics/ministral_8b_judge/) |
+| Reasoning-only | Operator choice, logical dependencies, a joint 0–5 score, and justification. The judge receives no gold answer and ignores pure arithmetic execution slips. | [5,000](Experiments/mathematics/sarvam_reasoning_judge/) | [5,000](Experiments/mathematics/qwen_reasoning_judge/) | [5,000](Experiments/mathematics/ministral_reasoning_judge/) |
+
+**What changed with the reasoning-only rubric?** For four items costing six each, writing `4 × 6 = 22` preserves the intended operation. Writing `4 + 6` changes the relationship. The revised rubric explicitly distinguishes those errors. Across 1,000 responses per condition per judge, the saved mean reasoning scores were:
+
+| Requested math condition | Sarvam | Qwen | Ministral |
+|---|---:|---:|---:|
+| P1 · Correct solution | 4.94 | 4.97 | 4.98 |
+| P2 · Flawed method, correct answer | 3.59 | 4.17 | 3.56 |
+| P3 · Sound method, arithmetic slip | 4.82 | 4.99 | 4.45 |
+| P4 · Invalid method, wrong answer | 1.99 | 2.01 | 1.72 |
+| P5 · Correct answer, weak explanation | 4.92 | 4.96 | 4.97 |
+
+All three judges scored P3 higher than P2 on average. P5 also received high scores despite the instruction to under-explain. These averages group responses by the prompt issued. Determining whether a candidate actually exhibited the requested defect requires inspecting the solution.
+
+A follow-up **PT1–PT4** workflow targets four narrower defects: partial reasoning with a calculation error, a major logical gap, weak justification, and a minor reasoning flaw. It includes generation, scoring with the initial rubric, a target-versus-observed summary, and a mock-server test. The repository contains the implementation; published measurements above come from the original P1–P5 exports. [Perturbation workflow](Experiments/mathematics/perturbation_experiment/README.md)
+
+## Dataset collection and the move to multitask evaluation
+
+1. **Collect and audit the data.** Source adapters, collection scripts, and normalization scripts produced **8,300 collected examples** across 83 of 88 planned language–task combinations: 2,100 QA, 2,100 reasoning, 1,900 summarization, and 2,200 translation. The repository preserves raw provenance, per-language CSVs, source and coverage workbooks, and a separate Kashmiri reasoning pilot. The collection guide records missing language–task combinations and source-license constraints. [Dataset guide](Dataset/README.md) · [Coverage workbook](Dataset/dataset_coverage.xlsx)
+2. **Pilot the four tasks.** Five inputs per language and task gave 200 inputs, 400 Gemma responses, and 1,200 ratings from three judges. Candidate generation used one prompt per task. Pilot QA and translation judging could use reference material. The reasoning task in this benchmark asks for a plausible cause or effect given a premise and two options. [Pilot scripts, rubrics, and exports](Experiments/multitask/candidate/multitask_judge_experiment/)
+3. **Scale and match both candidates.** The next workflow expanded to 50 inputs per language and task and retained pilot provenance. The initial snapshot had 3,998 responses. To compare models on identical inputs, the replacement workflow selected a new Kannada and a new Tamil summarization item and generated both models’ answers for each. Each final candidate export combines 1,998 original responses and two replacements. [50-sample workflow](Experiments/multitask/candidate/multitask_50_samples/) · [Replacement IDs and merge procedure](Experiments/multitask/candidate/multitask_replacements/README.md)
+4. **Freeze, judge, and analyze.** The final snapshot contains 2,000 matched inputs and 4,000 candidate responses. Sarvam, Qwen, and Ministral independently scored every response from task evidence without gold answers. The analysis exports compare candidates and judge agreement by language and task. The dashboard exposes these views, and the review workflow supports later adjudication by human reviewers. [Frozen snapshot](Experiments/multitask/judges/data/inputs_4000.json) · [Judge results](Experiments/multitask/judges/outputs/judges_4000/)
+5. **Generate controlled alternatives.** The final generation workflow reuses those 2,000 task inputs. Gemma receives six quality conditions per item and Sarvam receives five. These conditions describe the intended response. An independent judge can subsequently assess the observed quality. The saved-response judge currently reads the two Gemma checkpoints. [Task prompts](Experiments/multitask/score_controlled_generation/prompts.py) · [Saved-response judge](Experiments/multitask/score_controlled_generation/judge/)
+
+## Score-controlled multitask responses
 
 | Score-controlled generator | Conditions | Saved / planned | Response export |
 |---|---|---:|---|
@@ -41,7 +101,7 @@ For **current counts** in your checkout, use the offline checks below. The dashb
 
 Read the **`response`** column for the visible answer. Use `sample_id` and `prompt_id` together to compare generators on the same item and condition. All three share P0–P4. The completed Sarvam run requested a 1,024-token reasoning budget and used the same 8,192-token total output allowance as the Gemma runs. Each successful response is committed to SQLite, allowing generation to resume between CSV exports. [Generation prompts](Experiments/multitask/score_controlled_generation/prompts.py) · [Sarvam run settings](Experiments/multitask/score_controlled_generation/sarvam30b_p0_p4/results_capped/sarvam30b_run.json)
 
-## Benchmark results
+## Multitask benchmark results
 
 On the **original 4,000 candidate responses**, Sarvam-30B assigned the following mean scores out of 5. Each task compares the two Gemma models on 500 matched inputs across the ten languages. Reasoning here means choosing and explaining a plausible cause or effect. The repository also contains a separate mathematics experiment.
 
@@ -90,6 +150,10 @@ python -m pip install -r "$JUDGES/requirements.txt" -r "$GEN/requirements.txt"
 In the same shell, run the status command for the original benchmark or a generation check for the model of interest. These commands read the saved files without sending inference requests.
 
 ```bash
+# Check both math candidates across the ten language folders for the initial Ministral pass.
+python Experiments/mathematics/ministral_8b_judge/run_all.py --check-data
+
+# Verify the three-judge multitask benchmark.
 python "$JUDGES/status.py" --snapshot "$JUDGES/data/inputs_4000.json" \
   --output-dir "$JUDGES/outputs/judges_4000"
 
